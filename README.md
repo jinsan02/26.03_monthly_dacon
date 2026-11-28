@@ -1,71 +1,67 @@
-# 구조물 안정성 물리 추론 AI (2026.03 Monthly Dacon)
+# 구조물 안정성 물리 추론
 
-2개 시점(Front, Top) 이미지를 함께 사용하는 멀티뷰 분류 파이프라인입니다. 
-CNN과 Transformer의 하이브리드 구조를 활용하여 물리적 안정성을 추론합니다.
+구조물을 앞과 위에서 촬영한 이미지로 안정성을 예측했습니다.
 
-## 🏁 최종 대회 결과 (Final Results)
+## 1. 팀 소개
 
-- **Best Model**: `v22 (Hybrid Ensemble)`
-- **Public Score**: **0.01295** (13위 / 데이터 50% 기준)
-- **Private Score**: **0.02982** (40위 / 데이터 100% 기준)
-- **Status**: 대회 종료 (최종 40위 마무리)
+DACON 3월 대회
 
----
+| [노진산](https://github.com/jinsan02) |
+|---|
+| 멀티뷰 분류 실험 기록 |
 
-## 🧪 실험 기록 및 히스토리 (Experiment History)
+## 2. 프로젝트 개요
 
-가장 기초적인 모델부터 최고점을 경신하기까지의 주요 단계별 기록입니다.
+한 시점에서는 블록 사이 간격이나 겹침을 놓칠 수 있습니다.  
+국소 특징과 구조물 전체 배치를 함께 읽는 모델을 비교했습니다.  
+공개·최종 평가에 사용된 데이터 비율도 달랐습니다.
 
-| 버전 | 주요 변경 사항 | Public Score | 비고 |
-|:---:|:---|:---:|:---|
-| **v17** | ConvNeXt-Small 단독, 224 Res, 0.001 Clipping | 0.0152 | 베이스라인 확립 |
-| **v19** | 클리핑 완화 테스트 (0.003) | 0.0169 | 성능 하락 (클리핑 강화 필요성 확인) |
-| **v20** | 클리핑 강화 (0.0005) | 0.0149 | **첫 0.014대 진입** |
-| **v21** | Raw Sigmoid 수준 클리핑 (~0.0004) | 0.01492 | 클리핑 임계점 도달 |
-| **v22** | **Hybrid 도입 (ConvNeXt-S + Swin-V2-S)** | **0.01295** | **최고 기록**, CNN-Transformer 결합 |
-| **v24** | 384 High-Res + 8-TTA 도전 | - | 확신도 급락(Confidence Drop) 이슈 발생 |
-| **v25** | **Balance Mode (288 Res + 4-TTA + AMP)** | - | 리팩토링 및 8GB VRAM 최적화 완료 |
+**목표** 두 시점과 두 백본을 결합한 예측을 최종 평가에서 확인합니다.
 
----
+## 3. 기술 스택
 
-## 🚀 핵심 기술 전략 (Key Strategies)
+![Python](https://img.shields.io/badge/Python-34465A?style=flat-square) ![ConvNeXt](https://img.shields.io/badge/ConvNeXt-34465A?style=flat-square) ![Swin](https://img.shields.io/badge/Swin-34465A?style=flat-square)
 
-### 1. Hybrid Architecture (v22+)
-- **ConvNeXt (CNN)**: 블록 사이의 미세한 유격 및 국소적 기하학 특징 포착에 특화
-- **Swin Transformer V2**: 이미지 전체의 전역적 상관관계 및 구조적 안정성 분석에 특화
-- **Feature Fusion**: 두 백본의 특징 벡터를 결합하여 분류기가 입체적으로 판단하도록 설계
+## 4. WBS
 
+| 작업 | 산출물 |
+|---|---|
+| 단일 백본 | [train_scripts/train_v17_0_151.py](https://github.com/jinsan02/26.03_monthly_dacon/blob/fe6a94b0755cad5e5573ec15f9a363f175415aca/train_scripts/train_v17_0_151.py) |
+| 하이브리드 | [train_scripts/train_v22_0_129.py](https://github.com/jinsan02/26.03_monthly_dacon/blob/fe6a94b0755cad5e5573ec15f9a363f175415aca/train_scripts/train_v22_0_129.py) |
+| 고해상도 비교 | [train_scripts/train_v24.py](https://github.com/jinsan02/26.03_monthly_dacon/blob/fe6a94b0755cad5e5573ec15f9a363f175415aca/train_scripts/train_v24.py) |
 
+## 5. 요구사항 명세
 
-### 2. 정밀 추론 전략 (TTA & Clipping)
-- **4-TTA**: 원본, 좌우/상하 반전, 센터 크롭(Center Crop)을 통한 다각도 검증
-- **Extreme Clipping (0.0001)**: 모델의 높은 정답률을 바탕으로 LogLoss 보너스를 극대화
+공개 평가와 최종 평가의 점수·순위를 분리합니다.
 
----
+[저장소 이슈 목록](https://github.com/jinsan02/26.03_monthly_dacon/issues) · [구현 근거](https://github.com/jinsan02/26.03_monthly_dacon/blob/fe6a94b0755cad5e5573ec15f9a363f175415aca/train_scripts/train_v24.py)
 
-## 🧠 대회 회고 및 Lessons Learned
+## 6. 데이터 구조
 
-### 1. 로그 손실(Log Loss)과 클리핑의 양날의 검
-이번 대회 점수 경신의 핵심이었던 **0.0001 클리핑**은 Public 점수를 획기적으로 낮췄으나, Private에서는 독이 되었습니다.
-- **교훈**: $0.9999$로 확신한 샘플이 단 하나라도 오답일 경우, 전체 평균 Loss가 수직 상승하는 리스크를 확인했습니다. 리더보드 점수에 과적합된 클리핑보다는 일반화 성능을 고려한 보수적인 접근의 중요성을 배웠습니다.
+```mermaid
+flowchart LR
+    N0["구조물별 Front와 Top"] --> N1["모델 버전"] --> N2["예측"] --> N3["평가 분할별 점수"]
+```
 
-### 2. Public vs Private "Shake-up" 체감
-Public 13위에서 Private 40위로 밀려난 과정을 통해 **'리더보드 쉐이크업'**을 직접 경험했습니다.
-- **교훈**: 데이터의 50%만 평가하는 Public 점수는 모델의 전체 성능을 보장하지 않습니다. 리더보드 순위보다 **교차 검증(Cross-Validation)** 점수의 안정성을 더 신뢰해야 함을 깨달았습니다.
+[Wiki · 데이터 구조](https://github.com/jinsan02/26.03_monthly_dacon/wiki/Portfolio-Guide#데이터-구조)
 
-### 3. 하드웨어 제약 조건 극대화 (8GB VRAM)
-RTX 5060 8GB 환경에서 고해상도 하이브리드 모델을 돌리기 위해 AMP(Mixed Precision)와 해상도/배치 사이즈의 최적 밸런스(288 Res / Batch 6)를 찾아내는 과정을 거쳤습니다.
-- **성과**: 한정된 자원 안에서도 효율적인 리팩토링과 학습 파이프라인(SWA, 체크포인트 등) 구축을 통해 전문적인 딥러닝 운영 능력을 길렀습니다.
+## 7. 주요 프로시저
 
----
+```mermaid
+flowchart LR
+    N0["두 시점 이미지"] --> N1["백본별 특징"] --> N2["예측 결합"] --> N3["제출 결과"]
+```
 
-## 📂 디렉토리 구조
+[Wiki · 기능 하나의 데이터 흐름](https://github.com/jinsan02/26.03_monthly_dacon/wiki/Portfolio-Guide#데이터-흐름)
 
-```text
-26.03_monthly_dacon/
-├── data/                  # Train/Dev/Test 원본 및 증강 데이터
-├── models/                # 학습된 가중치 (.pth)
-├── submission/            # 제출 파일 히스토리
-├── train_scripts/         # 버전별 학습 스크립트 (v17 ~ v25)
-├── README.md              # 프로젝트 리포트
-└── requirements.txt       # 개발 환경 설정
+## 8. 수행 결과
+
+v22는 데이터 50% 공개 평가에서 0.01295·13위, 전체 비공개 평가에서 0.02982·최종 40위였습니다.
+
+[기존 상세 문서](https://github.com/jinsan02/26.03_monthly_dacon/blob/fe6a94b0755cad5e5573ec15f9a363f175415aca/README.md)
+
+## 9. 회고
+
+정면과 위에서 본 이미지를 결합한 모델은 공개 평가에서 13위였지만, 전체 데이터를 쓴 최종 평가에서는 40위였습니다.  
+공개 순위만 봤다면 모델 조합의 효과를 과대평가했을 겁니다.  
+두 결과에 평가 데이터 비율을 함께 남긴 이유입니다.
