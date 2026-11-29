@@ -20,7 +20,7 @@ DACON 3월 대회
 
 ## 3. 기술 스택
 
-![Python](https://img.shields.io/badge/Python-34465A?style=flat-square) ![ConvNeXt](https://img.shields.io/badge/ConvNeXt-34465A?style=flat-square) ![Swin](https://img.shields.io/badge/Swin-34465A?style=flat-square)
+<img src="https://raw.githubusercontent.com/tandpfun/skill-icons/main/icons/Python-Dark.svg" height="28" alt=""> **Python** ![ConvNeXt](https://img.shields.io/badge/ConvNeXt-34465A?style=flat-square) ![Swin](https://img.shields.io/badge/Swin-34465A?style=flat-square)
 
 ## 4. WBS
 
